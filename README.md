@@ -155,8 +155,8 @@ docs/              PROVIDERS, DEPLOYMENT, SECURITY, RESPONSIBLE_USE
 
 See [`docs/PROVIDERS.md`](docs/PROVIDERS.md). The application ships with:
 
-- **Mock provider** (default) — fully functional locally; produces real synthetic placeholder speech so every feature works end-to-end without external services.
-- **ElevenLabs adapter** — full hosted voice cloning (multipart sample upload, status, TTS, deletion; requires `ELEVENLABS_API_KEY`).
+- **Mock provider** (default) — for trying the app locally. It produces synthetic placeholder audio, not cloned speech. Studio previews still need a Pocket TTS server.
+- **ElevenLabs adapter** — code for hosted sample upload, status, TTS and deletion (requires `ELEVENLABS_API_KEY`). The Studio page currently generates through Pocket TTS, not this adapter.
 - **Pocket TTS adapter** — the sole voice engine: fast CPU-local zero-shot voice cloning for previews and finals (see `docs/PROVIDERS.md`).
 - **Self-hosted template** — structure for Coqui XTTS / Piper / a local TTS wrapper.
 

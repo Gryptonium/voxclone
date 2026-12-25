@@ -333,7 +333,7 @@ describe('M19 admin subscription controls (Section U)', () => {
       where: { action: 'admin.subscription_plan_changed' },
     });
     expect(auditEvents).toHaveLength(1);
-    expect(JSON.parse(auditEvents[0].metadata ?? '{}')).toMatchObject({ to: 'PRO' });
+    expect(JSON.parse((auditEvents[0].metadata as string | null) ?? '{}')).toMatchObject({ to: 'PRO' });
 
     // Rejects unknown plan ids.
     const bad = await callRoute(

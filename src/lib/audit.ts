@@ -30,9 +30,9 @@ export async function audit(input: AuditInput): Promise<void> {
         resourceId: input.resourceId ?? null,
         ipAddress: input.req ? getClientIp(input.req) : null,
         userAgent: input.req ? getUserAgent(input.req) : null,
-        metadata: isSqlite
+        metadata: (isSqlite
           ? (input.metadata != null ? JSON.stringify(input.metadata) : null)
-          : (input.metadata as never),
+          : input.metadata) as never,
       },
     });
   } catch (err) {

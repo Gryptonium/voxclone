@@ -441,7 +441,9 @@ export default function StudioClient() {
             // mode drives engine choice server-side (preview → Pocket forced);
             // the selected engine still travels in `engine` for final mode.
             mode,
-            engine: activeEngine,
+            // With VOICE_PROVIDER=mock (the demo default) the server picks placeholder
+            // audio, so the app works without a Pocket TTS server.
+            engine: configData?.config.provider === 'mock' ? undefined : activeEngine,
             style: effective.style,
             cfgStrength: effective.cfgStrength,
             seed: effective.seed,
