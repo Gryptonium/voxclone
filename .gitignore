@@ -1,0 +1,111 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# local env files — never commit secrets
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+!.env.example
+
+# local audio storage (never commit voice data)
+/storage/
+
+# sqlite dev/test databases
+prisma/*.db
+prisma/*.db-journal
+
+# testing
+/coverage/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.vercel
+*.tsbuildinfo
+
+# --- P0 baseline additions (scoped; do not broaden) ---
+
+# secret-bearing backups (never commit)
+.env.local.*
+*.bak
+
+# logs
+*.log
+logs/
+
+# app runtime data (course/QA persistence)
+.data/
+
+# runtime databases (root-level artifacts; prisma/*.db already ignored above)
+/desktop-v2.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# generated/test audio (bulk runtime output; never commit)
+tests/.tmp-storage/
+tmp/
+ab-compare/
+
+# generated/installer/release artifacts (source packaging scripts remain tracked)
+/dist/
+/release/
+
+# model blobs and downloaded/generated model weights
+*.safetensors
+*.pt
+*.pth
+*.onnx
+*.gguf
+*.ckpt
+selfhosted/pocket/voices/
+
+# Python runtime/cache
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Freebuff session/runtime state
+.freebuff/
+
+# --- Android thin client ---
+# Build outputs, local SDK path, and signing material stay out of git;
+# only source + gradle wrapper are committed.
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties
+android/keystore/
+*.apk
+
+# OS/editor artifacts
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+/freebuff-sites-build/
+/.open-next/
+/.wrangler/
+
+# Local Wrangler secrets (never commit)
+.dev.vars

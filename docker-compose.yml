@@ -1,0 +1,57 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: voxclone
+      POSTGRES_PASSWORD: voxclone
+      POSTGRES_DB: voxclone
+    ports:
+      - "5432:5432"
+    volumes:
+      - voxclone_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U voxclone"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Optional S3-compatible object storage. If you enable it, set
+  # STORAGE_DRIVER=s3 and point the S3_* env vars at this service.
+  # minio:
+  #   image: minio/minio:latest
+  #   restart: unless-stopped
+  #   command: server /data --console-address ":9001"
+  #   environment:
+  #     MINIO_ROOT_USER: voxclone
+  #     MINIO_ROOT_PASSWORD: voxclone-secret
+  #   ports:
+  #     - "9000:9000"
+  #     - "9001:9001"
+  #   volumes:
+  #     - voxclone_minio:/data
+
+  # Optional Redis for production-grade rate limiting.
+  # redis:
+  #   image: redis:7-alpine
+  #   restart: unless-stopped
+  #   ports:
+  #     - "6379:6379"
+
+  # Optional generation node for the hosted (Cloudflare) site — see
+  # docs/DEPLOYMENT.md §9. It polls the hosted site over outbound HTTPS, so it
+  # needs no published port, and its files go through the site.
+  # generation-node:
+  #   build: .
+  #   restart: unless-stopped
+  #   environment:
+  #     VOCLONE_NODE_ROLE: worker
+  #     VOCLONE_HOSTED_URL: https://your-hosted-site.example
+  #     GENERATION_NODE_TOKEN: ${GENERATION_NODE_TOKEN}
+  #     # Required by the app's config check; the node never opens a database.
+  #     DATABASE_URL: file:/tmp/unused.db
+  #     JWT_SECRET: ${NODE_JWT_SECRET}
+
+volumes:
+  voxclone_pgdata:
+  # voxclone_minio:

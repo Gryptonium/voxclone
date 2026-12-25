@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # env.ts validates these at module load; the Prisma CLI and Next.js builds
+  # need them present. No database connection is made during validate/build.
+  DATABASE_URL: postgresql://voxclone:voxclone@localhost:5432/voxclone?schema=public
+  JWT_SECRET: ci-placeholder-secret-not-for-production-0123456789abcdef
+  APP_URL: http://localhost:3000
+  VOICE_PROVIDER: pocket
+  STORAGE_DRIVER: local
+
+jobs:
+  quality:
+    name: Lint · typecheck · Prisma validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # No package-lock.json is committed yet, so use `npm install`.
+      # Once a lockfile lands, add `cache: npm` and switch to `npm ci`.
+      - run: npm install --no-audit --no-fund
+      - run: npm run prisma:generate
+      - run: npm run db:validate
+      - run: npm run lint
+      - run: npm run typecheck
+
+  test:
+    name: Unit + integration tests (Vitest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      # pretest → db:test:prepare (SQLite schema + client + prisma/test.db)
+      - run: npm test
+
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm run prisma:generate
+      - run: npm run build
+
+  docker:
+    name: Build Docker image (Node 20 + FFmpeg)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build --target runner -t voxclone-studio:ci .
+      # Boot the image and hit the public /api/config endpoint. This catches
+      # standalone/Prisma tracing issues that a build alone cannot (e.g. a
+      # partially-bundled Prisma client that crashes the server at startup).
+      - name: Smoke test the running image
+        run: |
+          docker run -d --name voxclone-smoke -p 3000:3000 \
+            -e DATABASE_URL=postgresql://voxclone:voxclone@localhost:5432/voxclone?schema=public \
+            -e JWT_SECRET=ci-smoke-secret-0123456789abcdef0123456789abcdef \
+            voxclone-studio:ci
+          ok=0
+          for i in $(seq 1 30); do
+            if docker exec voxclone-smoke node -e "fetch('http://127.0.0.1:3000/api/config').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then
+              echo "smoke test OK"
+              ok=1
+              break
+            fi
+            sleep 2
+          done
+          docker logs voxclone-smoke || true
+          docker rm -f voxclone-smoke
+          if [ "$ok" != "1" ]; then
+            echo "smoke test failed: container did not answer on /api/config"
+            exit 1
+          fi
+
+  e2e:
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # The dev server Playwright starts uses these (SQLite test db).
+      DATABASE_URL: file:./test.db
+      STORAGE_LOCAL_DIR: ./tests/.tmp-storage
+      VOCLONE_MIN_SAMPLE_SECONDS: "2"
+      VOCLONE_MAX_SAMPLE_BYTES: "1000000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm run db:test:prepare
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
